@@ -280,7 +280,7 @@ function pickRandomCountry(goodCountry) {
   const options = new Set();
   options.add(goodCountryName);
 
-  while (options.size < 4) {
+  while (options.size < Math.min(4, allCountries.length)) {
     const randomCountry =
       allCountries[Math.floor(Math.random() * allCountries.length)];
     const randomCountryName = getCountryName(randomCountry);
