@@ -13,7 +13,7 @@ let allContinent = {
 };
 
 let Languages = {
-  ["fra"]: {
+  ["fr"]: {
     title: "Quiz de Drapeaux",
     everyone: "Tout",
     europe: "Europe",
@@ -56,8 +56,10 @@ let Languages = {
     time_up_text: "Vous avez manqué de temps ! Essayez à nouveau.",
     timer_duration: "Durée du timer (secondes)",
     activate_timer: "Activer le timer",
+    no_data: "Aucune donnée disponible",
+    no_data_text: "Veuillez choisir une région ou réessayer plus tard.",
   },
-  ["cym"]: {
+  ["en"]: {
     title: "Flag Quiz",
     everyone: "All",
     europe: "Europe",
@@ -99,11 +101,13 @@ let Languages = {
     time_up_text: "You ran out of time! Try again.",
     timer_duration: "Timer duration (seconds)",
     activate_timer: "Activate timer",
+    no_data: "No data available",
+    no_data_text: "Please choose a region or try again later.",
   },
 };
 
 function getLanguage(id, defaultChoose) {
-  let savedLanguage = localStorage.getItem("language") || "fra";
+  let savedLanguage = localStorage.getItem("language") || "fr";
 
   return Languages[savedLanguage] && Languages[savedLanguage][id]
     ? Languages[savedLanguage][id]
@@ -111,7 +115,7 @@ function getLanguage(id, defaultChoose) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  const savedLanguage = localStorage.getItem("language") || "fra";
+  const savedLanguage = localStorage.getItem("language") || "fr";
   const languageElements = document.querySelectorAll("[data-language]");
   languageElements.forEach((element) => {
     const languageKey = element.getAttribute("data-language");
@@ -129,7 +133,7 @@ function updateCountryDisplay() {
     return;
   }
 
-  savedLanguage = localStorage.getItem("language") || "fra";
+  savedLanguage = localStorage.getItem("language") || "fr";
   guiCountry.textContent = getLanguage(
     "choose_country",
     "You have chosen: {country}",
@@ -200,24 +204,31 @@ async function searchCountry() {
 
   removeGameContent();
   cache = getCache(chooseCountry);
-  if (cache) {
+  if (cache && cache.length > 0) {
     setHiddenLoading(true);
     quizData = cache;
     return randomCountry(cache);
   }
 
-  try {
-    var response;
-    if (chooseCountry === "everyone") {
-      response = await fetch(
-        `https://restcountries.com/v3.1/all?fields=name,flags,translations`,
-      );
-    } else {
-      response = await fetch(
-        `https://restcountries.com/v3.1/region/${chooseCountry}?fields=name,flags,translations`,
-      );
-    }
+  let url = ""
+  if (chooseCountry === "everyone") {
+    url = 'https://countries.dev/countries?fields=name,flags,translations';
+  } else {
+    url = `https://countries.dev/region/${chooseCountry}?fields=name,flags,translations`;
+  }
 
+  if (!url || url.trim() === "") {
+    sendAlert(
+      getLanguage("no_data", "No data available"),
+      getLanguage("no_data_text", "Please choose a region or try again later."),
+      "error",
+      getLanguage("ok", "OK"),
+    );
+    return;
+  }
+
+  try {
+    let response = await fetch(url);
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -230,22 +241,27 @@ async function searchCountry() {
     return randomCountry(data);
   } catch (error) {
     console.error("Error fetching country data:", error);
+    sendAlert(
+      getLanguage("no_data", "No data available"),
+      getLanguage("no_data_text", "Please choose a region or try again later."),
+      "error",
+      getLanguage("ok", "OK"),
+    );
+    return null;
   }
 }
 
 function getCountryName(country) {
-  let keyLanguage = localStorage.getItem("language") || "fra";
+  let keyLanguage = localStorage.getItem("language") || "fr";
   if (
-    !country ||
-    !country["translations"] ||
-    !country["translations"][keyLanguage] ||
-    !country["translations"][keyLanguage]["common"]
+    !country || !country.translations ||
+    !country.translations[keyLanguage]
   ) {
     console.warn("Invalid country data for getting name.");
-    return country && country.name && country.name.common;
+    return country && country.name;
   }
 
-  return country["translations"][keyLanguage]["common"];
+  return country.translations[keyLanguage]
 }
 
 function pickRandomCountry(goodCountry) {
@@ -474,6 +490,16 @@ async function startGame() {
   createFlagImage(countrySelected);
   allResponses = pickRandomCountry(countrySelected);
 
+  if (!allResponses || allResponses.length === 0) {
+    sendAlert(
+      getLanguage("no_data", "No data available"),
+      getLanguage("no_data", "Please choose a region or try again later."),
+      "error",
+      getLanguage("ok", "OK"),
+    );
+    return;
+  }
+
   allResponses.forEach((response) => {
     createOptionButton(response);
   });
@@ -551,8 +577,8 @@ if (closeButton) {
 }
 
 listLanguages = {
-  fra: "Français",
-  cym: "English",
+  fr: "Français",
+  en: "English",
 };
 
 function changeLanguage(lang) {
@@ -594,7 +620,7 @@ if (languageSelect) {
     addLanguage(languageSelect, id, language);
   });
 
-  let savedLanguage = localStorage.getItem("language") || "fra";
+  let savedLanguage = localStorage.getItem("language") || "fr";
   if (listLanguages[savedLanguage]) {
     languageSelect.value = savedLanguage;
   }
