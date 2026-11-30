@@ -8,7 +8,7 @@ let allContinent = {
   europe: "Europe",
   asia: "Asie",
   africa: "Afrique",
-  america: "Amérique",
+  americas: "Amérique",
   oceania: "Océanie",
 };
 
